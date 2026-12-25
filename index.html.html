@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Charges & P&L Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --navy: #1f3864;
+      --navy-light: #2f5597;
+      --border: #dce2ec;
+      --text: #1e293b;
+      --muted: #64748b;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --amber: #92400e;
+      --amber-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .btn {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-light { background: #fff; color: var(--navy); border-color: #cbd5e1; }
+    .btn-light:hover { background: #f1f5f9; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+    .container {
+      max-width: 1520px;
+      margin: 16px auto;
+      padding: 0 16px 40px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .profit { color: var(--green) !important; font-weight: 700; }
+    .loss { color: var(--red) !important; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-profit { background: var(--green-bg); color: var(--green); }
+    .badge-loss { background: var(--red-bg); color: var(--red); }
+    .badge-flat { background: #e2e8f0; color: #334155; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-header {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--navy);
+    }
+    .rates-panel {
+      display: none;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .rates-panel.open { display: block; }
+    .rates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .rates-grid label {
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      gap: 4px;
+    }
+    .rates-grid input {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1200px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    td.left, th.left { text-align: left; }
+    td.center, th.center { text-align: center; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eef2ff; }
+    tfoot td {
+      background: #e2efda;
+      font-weight: 700;
+      border-top: 2px solid var(--navy);
+    }
+    table input, table select {
+      width: 100%;
+      padding: 4px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: inherit;
+      background: #fff;
+    }
+    table input[type="number"] { text-align: right; min-width: 78px; }
+    table input[type="date"] { min-width: 122px; }
+    table input.sym-input { min-width: 190px; }
+    table input.rem-input { min-width: 120px; }
+    table select { min-width: 62px; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .summary-table { min-width: 760px; }
+    .summary-table th { background: var(--navy-light); }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 960px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 12px 16px;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { margin: 0; font-size: 15px; }
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-footer {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 6px;
+    }
+    .map-grid label {
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      gap: 4px;
+    }
+    .map-grid select, .map-grid input {
+      padding: 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .status-bar {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--amber-bg);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-bar.ok {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Trading Charges &amp; P&amp;L Calculator</h1>
+      <p>Universal desktop worksheet for all trading apps &bull; Fixed per-order brokerage &bull; Broker CSV bulk upload</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn-primary" id="btnAddRow">+ Add Order</button>
+      <button class="btn-success" id="btnBulkUpload">Bulk Upload CSV</button>
+      <button class="btn-light" id="btnSaveSnapshot">Save</button>
+      <button class="btn-light" id="btnHistory">Saved History (<span id="histCount">0</span>)</button>
+      <button class="btn-light" id="btnToggleRates">Statutory Rates</button>
+      <button class="btn-light" id="btnExportCsv">Download CSV</button>
+      <button class="btn-light" id="btnClear">Clear Orders</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Orders Loaded</div>
+        <div class="kpi-val" id="kpiOrders">0</div>
+        <div class="kpi-sub" id="kpiBuySell">0 Buy &bull; 0 Sell</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Turnover</div>
+        <div class="kpi-val" id="kpiTurnover">₹0.00</div>
+        <div class="kpi-sub">Buy + Sell Value</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Gross Trading P&amp;L</div>
+        <div class="kpi-val" id="kpiGrossPnl">₹0.00</div>
+        <div class="kpi-sub" id="kpiGrossStatus">Flat</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Charges &amp; Taxes</div>
+        <div class="kpi-val" id="kpiCharges">₹0.00</div>
+        <div class="kpi-sub">Brok + STT + Exch + SEBI + Stamp + GST</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Net P&amp;L (After Charges)</div>
+        <div class="kpi-val" id="kpiNetPnl">₹0.00</div>
+        <div class="kpi-sub" id="kpiNetStatus">Flat</div>
+      </div>
+    </div>
+
+    <!-- Main Orders Table -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Order Worksheet (Fixed Brokerage Per Order)</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span style="font-size:11px; color:var(--muted);">Green = Profit / Credit &bull; Red = Loss / Debit</span>
+          <button class="btn-primary btn-sm" id="btnAddRowInline">+ Add Record</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Statutory Rates -->
+      <div class="rates-panel" id="ratesPanel">
+        <div class="rates-grid">
+          <label>STT on Sell (%)<input type="number" step="0.0001" id="rateStt" value="0.15" /></label>
+          <label>Exchange Trans. Charges (%)<input type="number" step="0.00001" id="rateExch" value="0.03503" /></label>
+          <label>SEBI Turnover Fee (%)<input type="number" step="0.00001" id="rateSebi" value="0.0001" /></label>
+          <label>Stamp Duty on Buy (%)<input type="number" step="0.0001" id="rateStamp" value="0.003" /></label>
+          <label>GST / IGST (%)<input type="number" step="0.01" id="rateGst" value="18" /></label>
+          <label>Default Fixed Brokerage (₹/order)<input type="number" step="1" id="rateDefaultBrok" value="10" /></label>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="ordersTable">
+          <thead>
+            <tr>
+              <th class="center">#</th>
+              <th class="left">Date</th>
+              <th class="left">Contract / Symbol</th>
+              <th class="center">Side</th>
+              <th>Quantity</th>
+              <th>WAP / Order Price (₹)</th>
+              <th>Fixed Brokerage (₹)</th>
+              <th>Closing Rate (₹)</th>
+              <th class="left">Remark</th>
+              <th>Turnover (₹)</th>
+              <th>STT (₹)</th>
+              <th>Exch. Chg (₹)</th>
+              <th>SEBI Fee (₹)</th>
+              <th>Stamp Duty (₹)</th>
+              <th>Taxable Supply (₹)</th>
+              <th>GST (₹)</th>
+              <th>Cashflow (Before Charges)</th>
+              <th>Total Charges (₹)</th>
+              <th class="center">Del</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+          <tfoot>
+            <tr id="ordersFoot">
+              <td colspan="9" class="left">Grand Total</td>
+              <td id="ftTurnover">0.00</td>
+              <td id="ftStt">0.00</td>
+              <td id="ftExch">0.00</td>
+              <td id="ftSebi">0.00</td>
+              <td id="ftStamp">0.00</td>
+              <td id="ftSupply">0.00</td>
+              <td id="ftGst">0.00</td>
+              <td id="ftCashflow">0.00</td>
+              <td id="ftTotalCharges">0.00</td>
+              <td class="center"><button class="btn-primary btn-sm" id="btnAddRowFoot" title="Add Record">+</button></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Date-wise Summary -->
+    <div class="summary-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Date-wise Summary</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th class="left">Date</th>
+                <th>Orders</th>
+                <th>Buy Qty</th>
+                <th>Sell Qty</th>
+                <th>Turnover (₹)</th>
+                <th>Brokerage (₹)</th>
+                <th>STT (₹)</th>
+                <th>Other Levies + GST (₹)</th>
+                <th>Total Charges (₹)</th>
+                <th>Gross P&amp;L (₹)</th>
+                <th>Net P&amp;L (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="dateSummaryBody"></tbody>
+            <tfoot id="dateSummaryFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Contract-wise Summary -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Contract / Symbol Summary</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th class="left">Contract / Symbol</th>
+                <th>Orders</th>
+                <th>Buy Qty</th>
+                <th>Sell Qty</th>
+                <th>Turnover (₹)</th>
+                <th>Total Charges (₹)</th>
+                <th>Gross P&amp;L (₹)</th>
+                <th>Net P&amp;L (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="symbolSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Upload Modal -->
+  <div class="modal-backdrop" id="bulkModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Bulk Upload Orders (Supports Broker CSV Format)</h3>
+        <button class="btn-light btn-sm" id="btnCloseBulk">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="dropzone" id="dropzone">
+          <strong>Click to choose a CSV / TSV / TXT file</strong> or drag &amp; drop it here
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+            Supports <code>Name, Order Date, Transaction Type, Filled Quantity, Order Price, Status</code> and <code>Order Date and Time</code> formats (DD-MM-YYYY or YYYY-MM-DD)
+          </div>
+          <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt,text/csv,text/plain" style="display:none;" />
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:600; color:var(--muted);">Or paste CSV rows directly:</label>
+          <textarea id="csvPaste" placeholder="Name,Order Date,Product Type,Transaction Type,Total Quantity,Filled Quantity,Unfilled Quantity,Order Price,Average Price,Trigger Price,Status,Order Number&#10;NIFTY 25400 PUT 29 DEC NSE,23-12-2026,NRML,BUY,65/65 Shares,65,0,83.2,83.05, ,COMPLETED,261223000653655"></textarea>
+        </div>
+
+        <div class="map-grid" id="mapGrid" style="display:none;">
+          <label>Contract / Symbol<select id="mapSymbol"></select></label>
+          <label>Date<select id="mapDate"></select></label>
+          <label>Buy / Sell Side<select id="mapSide"></select></label>
+          <label>Quantity<select id="mapQty"></select></label>
+          <label>WAP / Price<select id="mapPrice"></select></label>
+          <label>Status Column<select id="mapStatus"></select></label>
+          <label>Order No. (Remark)<select id="mapRemark"></select></label>
+          <label>Default Fixed Brok (₹)<input type="number" id="bulkBrok" value="10" step="1" /></label>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+          <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="chkOnlyCompleted" checked />
+            Only import <strong>COMPLETED</strong> orders (skip REJECTED &amp; CANCELLED)
+          </label>
+          <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="radio" name="importMode" value="append" checked /> Append to existing
+          </label>
+          <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="radio" name="importMode" value="replace" /> Replace existing
+          </label>
+        </div>
+
+        <div class="status-bar" id="bulkStatus">No file or text loaded yet.</div>
+
+        <div class="table-wrap" style="max-height:220px; border:1px solid var(--border); border-radius:6px;">
+          <table style="min-width:680px;">
+            <thead>
+              <tr>
+                <th class="left">Date</th>
+                <th class="left">Contract / Symbol</th>
+                <th class="center">Side</th>
+                <th>Qty</th>
+                <th>Price (₹)</th>
+                <th class="center">Status</th>
+                <th class="left">Remark</th>
+              </tr>
+            </thead>
+            <tbody id="bulkPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-light" id="btnDownloadSample">Sample Template CSV</button>
+        <button class="btn-light" id="btnCancelBulk">Cancel</button>
+        <button class="btn-success" id="btnImportBulk" disabled>Import Valid Orders</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved History Modal -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Saved Snapshots</h3>
+        <button class="btn-light btn-sm" id="btnCloseHistory">✕</button>
+      </div>
+      <div class="modal-body" id="historyList"></div>
+      <div class="modal-footer">
+        <button class="btn-light" id="btnCloseHistoryFoot">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY_DRAFT = 'tc_calc_draft_v3';
+    const STORAGE_KEY_HIST = 'tc_calc_history_v3';
+
+    let orders = [];
+    let parsedCsvHeaders = [];
+    let parsedCsvRows = [];
+    let readyToImport = [];
+
+    const $ = id => document.getElementById(id);
+
+    function todayISO() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    function fmt(num, dec = 2) {
+      return Number(num || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function getRates() {
+      return {
+        stt: parseFloat($('rateStt').value) || 0,
+        exch: parseFloat($('rateExch').value) || 0,
+        sebi: parseFloat($('rateSebi').value) || 0,
+        stamp: parseFloat($('rateStamp').value) || 0,
+        gst: parseFloat($('rateGst').value) || 0,
+        defaultBrok: parseFloat($('rateDefaultBrok').value) || 0
+      };
+    }
+
+    function setRates(r) {
+      if (!r) return;
+      if (r.stt !== undefined) $('rateStt').value = r.stt;
+      if (r.exch !== undefined) $('rateExch').value = r.exch;
+      if (r.sebi !== undefined) $('rateSebi').value = r.sebi;
+      if (r.stamp !== undefined) $('rateStamp').value = r.stamp;
+      if (r.gst !== undefined) $('rateGst').value = r.gst;
+      if (r.defaultBrok !== undefined) $('rateDefaultBrok').value = r.defaultBrok;
+    }
+
+    function normalizeDate(raw) {
+      if (!raw) return todayISO();
+      const s = String(raw).trim().split(/\s+/)[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (m) {
+        const dd = m[1].padStart(2, '0');
+        const mm = m[2].padStart(2, '0');
+        return `${m[3]}-${mm}-${dd}`;
+      }
+      return s;
+    }
+
+    function normalizeSide(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      if (s === 'BUY' || s === 'B') return 'B';
+      if (s === 'SELL' || s === 'S') return 'S';
+      if (s === 'BF' || s === 'BF/') return 'BF';
+      if (s === 'CF' || s === 'CF/') return 'CF';
+      return 'B';
+    }
+
+    function calcRow(o, rates) {
+      const qty = Math.abs(parseFloat(o.qty) || 0);
+      const wap = parseFloat(o.wap) || 0;
+      const isTrade = (o.side === 'B' || o.side === 'S');
+      const brok = isTrade ? (parseFloat(o.brokerage) || 0) : 0;
+      const turnover = isTrade ? qty * wap : 0;
+      const stt = (o.side === 'S') ? turnover * (rates.stt / 100) : 0;
+      const exch = isTrade ? turnover * (rates.exch / 100) : 0;
+      const sebi = isTrade ? turnover * (rates.sebi / 100) : 0;
+      const stamp = (o.side === 'B') ? turnover * (rates.stamp / 100) : 0;
+      const supply = isTrade ? (brok + exch + sebi) : 0;
+      const gst = supply * (rates.gst / 100);
+      const totalCharges = isTrade ? (brok + stt + exch + sebi + stamp + gst) : 0;
+      // Cashflow before charges: Sell = +Turnover (credit), Buy = -Turnover (debit)
+      const cashflow = (o.side === 'S') ? turnover : (o.side === 'B' ? -turnover : 0);
+      return { qty, wap, brok, turnover, stt, exch, sebi, stamp, supply, gst, totalCharges, cashflow };
+    }
+
+    function pnlClass(val) {
+      if (val > 0.005) return 'profit';
+      if (val < -0.005) return 'loss';
+      return '';
+    }
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify({ orders, rates: getRates() }));
+      } catch (e) {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DRAFT);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.orders)) orders = data.orders;
+          if (data.rates) setRates(data.rates);
+        }
+      } catch (e) {}
+      if (orders.length === 0) {
+        orders = [{
+          date: '2026-12-23',
+          symbol: 'NIFTY 25400 PUT 29 DEC NSE',
+          side: 'B',
+          qty: 65,
+          wap: 83.20,
+          brokerage: 10,
+          closingRate: '',
+          remark: 'Sample completed order'
+        }];
+      }
+    }
+
+    function render() {
+      const rates = getRates();
+      const tbody = $('ordersBody');
+      tbody.innerHTML = '';
+
+      let tTurnover = 0, tBrok = 0, tStt = 0, tExch = 0, tSebi = 0, tStamp = 0, tSupply = 0, tGst = 0, tCharges = 0, tCashflow = 0;
+      let buyCount = 0, sellCount = 0;
+
+      const dateMap = {};
+      const symMap = {};
+
+      orders.forEach((o, idx) => {
+        const c = calcRow(o, rates);
+        if (o.side === 'B') buyCount++;
+        if (o.side === 'S') sellCount++;
+
+        tTurnover += c.turnover;
+        tBrok += c.brok;
+        tStt += c.stt;
+        tExch += c.exch;
+        tSebi += c.sebi;
+        tStamp += c.stamp;
+        tSupply += c.supply;
+        tGst += c.gst;
+        tCharges += c.totalCharges;
+        tCashflow += c.cashflow;
+
+        // Date aggregation
+        const dKey = o.date || 'Unspecified';
+        if (!dateMap[dKey]) dateMap[dKey] = { orders: 0, buyQty: 0, sellQty: 0, turnover: 0, brok: 0, stt: 0, otherGst: 0, charges: 0, grossPnl: 0 };
+        dateMap[dKey].orders++;
+        if (o.side === 'B') dateMap[dKey].buyQty += c.qty;
+        if (o.side === 'S') dateMap[dKey].sellQty += c.qty;
+        dateMap[dKey].turnover += c.turnover;
+        dateMap[dKey].brok += c.brok;
+        dateMap[dKey].stt += c.stt;
+        dateMap[dKey].otherGst += (c.exch + c.sebi + c.stamp + c.gst);
+        dateMap[dKey].charges += c.totalCharges;
+        dateMap[dKey].grossPnl += c.cashflow;
+
+        // Symbol aggregation
+        const sKey = (o.symbol || 'Unspecified').trim();
+        if (!symMap[sKey]) symMap[sKey] = { orders: 0, buyQty: 0, sellQty: 0, turnover: 0, charges: 0, grossPnl: 0 };
+        symMap[sKey].orders++;
+        if (o.side === 'B') symMap[sKey].buyQty += c.qty;
+        if (o.side === 'S') symMap[sKey].sellQty += c.qty;
+        symMap[sKey].turnover += c.turnover;
+        symMap[sKey].charges += c.totalCharges;
+        symMap[sKey].grossPnl += c.cashflow;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="center">${idx + 1}</td>
+          <td class="left"><input type="date" value="${o.date || ''}" data-i="${idx}" data-f="date" /></td>
+          <td class="left"><input type="text" class="sym-input" value="${(o.symbol || '').replace(/"/g, '&quot;')}" data-i="${idx}" data-f="symbol" /></td>
+          <td class="center">
+            <select data-i="${idx}" data-f="side">
+              <option value="B" ${o.side === 'B' ? 'selected' : ''}>B</option>
+              <option value="S" ${o.side === 'S' ? 'selected' : ''}>S</option>
+              <option value="BF" ${o.side === 'BF' ? 'selected' : ''}>BF</option>
+              <option value="CF" ${o.side === 'CF' ? 'selected' : ''}>CF</option>
+            </select>
+          </td>
+          <td><input type="number" step="1" value="${o.qty}" data-i="${idx}" data-f="qty" /></td>
+          <td><input type="number" step="0.01" value="${o.wap}" data-i="${idx}" data-f="wap" /></td>
+          <td><input type="number" step="1" value="${o.brokerage}" data-i="${idx}" data-f="brokerage" /></td>
+          <td><input type="number" step="0.01" value="${o.closingRate ?? ''}" data-i="${idx}" data-f="closingRate" placeholder="-" /></td>
+          <td class="left"><input type="text" class="rem-input" value="${(o.remark || '').replace(/"/g, '&quot;')}" data-i="${idx}" data-f="remark" /></td>
+          <td>${fmt(c.turnover)}</td>
+          <td>${fmt(c.stt)}</td>
+          <td>${fmt(c.exch)}</td>
+          <td>${fmt(c.sebi, 4)}</td>
+          <td>${fmt(c.stamp)}</td>
+          <td>${fmt(c.supply)}</td>
+          <td>${fmt(c.gst)}</td>
+          <td class="${pnlClass(c.cashflow)}">${fmt(c.cashflow)}</td>
+          <td style="font-weight:700;">${fmt(c.totalCharges)}</td>
+          <td class="center"><button class="btn-danger btn-sm" data-del="${idx}" title="Delete row">×</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Bind inputs
+      tbody.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('change', e => {
+          const i = Number(e.target.dataset.i);
+          const f = e.target.dataset.f;
+          orders[i][f] = e.target.value;
+          saveDraft();
+          render();
+        });
+      });
+      tbody.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          orders.splice(Number(e.target.dataset.del), 1);
+          saveDraft();
+          render();
+        });
+      });
+
+      // Footer
+      $('ftTurnover').textContent = fmt(tTurnover);
+      $('ftStt').textContent = fmt(tStt);
+      $('ftExch').textContent = fmt(tExch);
+      $('ftSebi').textContent = fmt(tSebi, 4);
+      $('ftStamp').textContent = fmt(tStamp);
+      $('ftSupply').textContent = fmt(tSupply);
+      $('ftGst').textContent = fmt(tGst);
+      $('ftCashflow').textContent = fmt(tCashflow);
+      $('ftCashflow').className = pnlClass(tCashflow);
+      $('ftTotalCharges').textContent = fmt(tCharges);
+
+      // KPIs
+      const netPnl = tCashflow - tCharges;
+      $('kpiOrders').textContent = orders.length;
+      $('kpiBuySell').textContent = `${buyCount} Buy • ${sellCount} Sell`;
+      $('kpiTurnover').textContent = `₹${fmt(tTurnover)}`;
+      $('kpiGrossPnl').textContent = `₹${fmt(tCashflow)}`;
+      $('kpiGrossPnl').className = `kpi-val ${pnlClass(tCashflow)}`;
+      $('kpiGrossStatus').innerHTML = tCashflow > 0.005 ? '<span class="badge badge-profit">Profit</span>' : tCashflow < -0.005 ? '<span class="badge badge-loss">Loss</span>' : '<span class="badge badge-flat">Flat</span>';
+      $('kpiCharges').textContent = `₹${fmt(tCharges)}`;
+      $('kpiNetPnl').textContent = `₹${fmt(netPnl)}`;
+      $('kpiNetPnl').className = `kpi-val ${pnlClass(netPnl)}`;
+      $('kpiNetStatus').innerHTML = netPnl > 0.005 ? '<span class="badge badge-profit">Net Profit</span>' : netPnl < -0.005 ? '<span class="badge badge-loss">Net Loss</span>' : '<span class="badge badge-flat">Flat</span>';
+
+      // Date-wise Summary
+      const dBody = $('dateSummaryBody');
+      dBody.innerHTML = '';
+      Object.keys(dateMap).sort().forEach(dKey => {
+        const d = dateMap[dKey];
+        const dNet = d.grossPnl - d.charges;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="left" style="font-weight:600;">${dKey}</td>
+          <td>${d.orders}</td>
+          <td>${fmt(d.buyQty, 0)}</td>
+          <td>${fmt(d.sellQty, 0)}</td>
+          <td>${fmt(d.turnover)}</td>
+          <td>${fmt(d.brok)}</td>
+          <td>${fmt(d.stt)}</td>
+          <td>${fmt(d.otherGst)}</td>
+          <td style="font-weight:700;">${fmt(d.charges)}</td>
+          <td class="${pnlClass(d.grossPnl)}">${fmt(d.grossPnl)}</td>
+          <td class="${pnlClass(dNet)}">${fmt(dNet)}</td>
+        `;
+        dBody.appendChild(tr);
+      });
+      $('dateSummaryFoot').innerHTML = `
+        <tr>
+          <td class="left">Grand Total</td>
+          <td>${orders.length}</td>
+          <td>${fmt(Object.values(dateMap).reduce((a, b) => a + b.buyQty, 0), 0)}</td>
+          <td>${fmt(Object.values(dateMap).reduce((a, b) => a + b.sellQty, 0), 0)}</td>
+          <td>${fmt(tTurnover)}</td>
+          <td>${fmt(tBrok)}</td>
+          <td>${fmt(tStt)}</td>
+          <td>${fmt(tExch + tSebi + tStamp + tGst)}</td>
+          <td>${fmt(tCharges)}</td>
+          <td class="${pnlClass(tCashflow)}">${fmt(tCashflow)}</td>
+          <td class="${pnlClass(netPnl)}">${fmt(netPnl)}</td>
+        </tr>
+      `;
+
+      // Symbol Summary
+      const sBody = $('symbolSummaryBody');
+      sBody.innerHTML = '';
+      Object.keys(symMap).sort().forEach(sKey => {
+        const s = symMap[sKey];
+        const sNet = s.grossPnl - s.charges;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="left" style="font-weight:600;">${sKey}</td>
+          <td>${s.orders}</td>
+          <td>${fmt(s.buyQty, 0)}</td>
+          <td>${fmt(s.sellQty, 0)}</td>
+          <td>${fmt(s.turnover)}</td>
+          <td style="font-weight:700;">${fmt(s.charges)}</td>
+          <td class="${pnlClass(s.grossPnl)}">${fmt(s.grossPnl)}</td>
+          <td class="${pnlClass(sNet)}">${fmt(sNet)}</td>
+        `;
+        sBody.appendChild(tr);
+      });
+
+      updateHistCount();
+    }
+
+    // CSV Parser (RFC-4180 aware, handles BOM, CRLF, spaces, quotes)
+    function parseCsvText(text) {
+      const clean = text.replace(/^\uFEFF/, '').trim();
+      if (!clean) return { headers: [], rows: [] };
+      const firstLine = clean.split(/\r?\n/)[0];
+      const delim = firstLine.includes('\t') ? '\t' : (firstLine.split(';').length > firstLine.split(',').length ? ';' : ',');
+
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const parseLine = line => {
+        const res = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === delim && !inQuotes) {
+            res.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      };
+
+      const headers = parseLine(lines[0]).map(h => h.trim());
+      const rows = lines.slice(1).map(l => {
+        const vals = parseLine(l);
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] !== undefined ? vals[i].trim() : ''; });
+        return obj;
+      });
+      return { headers, rows };
+    }
+
+    function autoPickHeader(headers, candidates) {
+      const lower = headers.map(h => h.toLowerCase());
+      for (const c of candidates) {
+        const idx = lower.findIndex(h => h === c);
+        if (idx !== -1) return headers[idx];
+      }
+      for (const c of candidates) {
+        const idx = lower.findIndex(h => h.includes(c));
+        if (idx !== -1) return headers[idx];
+      }
+      return '';
+    }
+
+    function populateMappingSelects(headers) {
+      const ids = ['mapSymbol', 'mapDate', 'mapSide', 'mapQty', 'mapPrice', 'mapStatus', 'mapRemark'];
+      ids.forEach(id => {
+        const sel = $(id);
+        sel.innerHTML = '<option value="">-- None --</option>' + headers.map(h => `<option value="${h.replace(/"/g, '&quot;')}">${h}</option>`).join('');
+      });
+      $('mapSymbol').value = autoPickHeader(headers, ['name', 'contract/symbol', 'contract', 'symbol', 'scrip']);
+      $('mapDate').value = autoPickHeader(headers, ['order date', 'order date and time', 'date', 'trade date']);
+      $('mapSide').value = autoPickHeader(headers, ['transaction type', 'buy/sell', 'side', 'type']);
+      $('mapQty').value = autoPickHeader(headers, ['filled quantity', 'quantity', 'qty']);
+      $('mapPrice').value = autoPickHeader(headers, ['order price', 'average price', 'wap', 'price', 'rate']);
+      $('mapStatus').value = autoPickHeader(headers, ['status', 'order status']);
+      $('mapRemark').value = autoPickHeader(headers, ['order number', 'order no', 'remark']);
+      $('mapGrid').style.display = 'grid';
+      $('bulkBrok').value = $('rateDefaultBrok').value || 10;
+    }
+
+    function updateBulkPreview() {
+      const fSym = $('mapSymbol').value;
+      const fDate = $('mapDate').value;
+      const fSide = $('mapSide').value;
+      const fQty = $('mapQty').value;
+      const fPrice = $('mapPrice').value;
+      const fStatus = $('mapStatus').value;
+      const fRem = $('mapRemark').value;
+      const onlyComp = $('chkOnlyCompleted').checked;
+      const defBrok = parseFloat($('bulkBrok').value) || 0;
+
+      readyToImport = [];
+      let skippedStatus = 0;
+      let skippedInvalid = 0;
+      const preview = $('bulkPreviewBody');
+      preview.innerHTML = '';
+
+      parsedCsvRows.forEach(r => {
+        const statusVal = fStatus ? String(r[fStatus] || '').trim().toUpperCase() : 'COMPLETED';
+        if (onlyComp && fStatus && statusVal !== 'COMPLETED') {
+          skippedStatus++;
+          return;
+        }
+        const qtyRaw = String(r[fQty] || '').replace(/,/g, '').trim();
+        const priceRaw = String(r[fPrice] || '').replace(/,/g, '').trim();
+        const qty = parseFloat(qtyRaw);
+        const price = parseFloat(priceRaw);
+        if (!fQty || !fPrice || isNaN(qty) || isNaN(price) || qty <= 0) {
+          skippedInvalid++;
+          return;
+        }
+        const item = {
+          date: normalizeDate(fDate ? r[fDate] : todayISO()),
+          symbol: fSym ? String(r[fSym] || '').trim() : 'UNKNOWN',
+          side: normalizeSide(fSide ? r[fSide] : 'B'),
+          qty: qty,
+          wap: price,
+          brokerage: defBrok,
+          closingRate: '',
+          remark: fRem && r[fRem] ? `Order #${r[fRem]}` : ''
+        };
+        readyToImport.push(item);
+        if (readyToImport.length <= 50) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="left">${item.date}</td>
+            <td class="left">${item.symbol}</td>
+            <td class="center">${item.side}</td>
+            <td>${item.qty}</td>
+            <td>${fmt(item.wap)}</td>
+            <td class="center"><span class="badge badge-profit">${statusVal || 'OK'}</span></td>
+            <td class="left">${item.remark}</td>
+          `;
+          preview.appendChild(tr);
+        }
+      });
+
+      const sb = $('bulkStatus');
+      if (readyToImport.length > 0) {
+        sb.className = 'status-bar ok';
+        sb.textContent = `Ready to import ${readyToImport.length} order(s)` +
+          (skippedStatus ? ` • Skipped ${skippedStatus} non-COMPLETED` : '') +
+          (skippedInvalid ? ` • Skipped ${skippedInvalid} invalid qty/price` : '') +
+          (readyToImport.length > 50 ? ' (preview showing first 50)' : '');
+        $('btnImportBulk').disabled = false;
+      } else {
+        sb.className = 'status-bar';
+        sb.textContent = `0 valid orders found. Check your column mappings above.`;
+        $('btnImportBulk').disabled = true;
+      }
+    }
+
+    function handleCsvInput(text) {
+      const parsed = parseCsvText(text);
+      if (!parsed.headers.length || !parsed.rows.length) {
+        $('bulkStatus').className = 'status-bar';
+        $('bulkStatus').textContent = 'No data rows found in input.';
+        $('btnImportBulk').disabled = true;
+        return;
+      }
+      parsedCsvHeaders = parsed.headers;
+      parsedCsvRows = parsed.rows;
+      populateMappingSelects(parsedCsvHeaders);
+      updateBulkPreview();
+    }
+
+    // History helpers
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_HIST) || '[]'); }
+      catch (e) { return []; }
+    }
+    function updateHistCount() {
+      $('histCount').textContent = getHistory().length;
+    }
+    function renderHistory() {
+      const list = $('historyList');
+      const hist = getHistory();
+      if (!hist.length) {
+        list.innerHTML = '<p style="color:var(--muted);">No saved snapshots yet. Click <strong>Save</strong> in the toolbar to store your current worksheet.</p>';
+        return;
+      }
+      list.innerHTML = hist.map((h, i) => `
+        <div style="border:1px solid var(--border); border-radius:6px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700; color:var(--navy);">${h.label}</div>
+            <div style="font-size:11px; color:var(--muted);">${h.orders.length} order(s) &bull; Saved ${h.savedAt}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-primary btn-sm" onclick="loadSnapshot(${i})">Load</button>
+            <button class="btn-danger btn-sm" onclick="deleteSnapshot(${i})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    window.loadSnapshot = i => {
+      const hist = getHistory();
+      if (!hist[i]) return;
+      orders = JSON.parse(JSON.stringify(hist[i].orders));
+      setRates(hist[i].rates);
+      saveDraft();
+      render();
+      $('historyModal').classList.remove('open');
+      showToast('Snapshot loaded.');
+    };
+    window.deleteSnapshot = i => {
+      const hist = getHistory();
+      hist.splice(i, 1);
+      localStorage.setItem(STORAGE_KEY_HIST, JSON.stringify(hist));
+      renderHistory();
+      updateHistCount();
+    };
+
+    // Export CSV
+    function exportCsv() {
+      const rates = getRates();
+      const hdr = ['Date','Contract/Symbol','Side','Quantity','WAP/Price','Fixed Brokerage','Closing Rate','Remark','Turnover','STT','Exch Charges','SEBI Fee','Stamp Duty','Taxable Supply','GST','Cashflow Before Charges','Total Charges'];
+      const lines = [hdr.join(',')];
+      orders.forEach(o => {
+        const c = calcRow(o, rates);
+        lines.push([
+          o.date,
+          `"${String(o.symbol || '').replace(/"/g, '""')}"`,
+          o.side, c.qty, c.wap, c.brok, o.closingRate || '',
+          `"${String(o.remark || '').replace(/"/g, '""')}"`,
+          c.turnover.toFixed(2), c.stt.toFixed(2), c.exch.toFixed(2), c.sebi.toFixed(4),
+          c.stamp.toFixed(2), c.supply.toFixed(2), c.gst.toFixed(2), c.cashflow.toFixed(2), c.totalCharges.toFixed(2)
+        ].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `trading_charges_pnl_${todayISO()}.csv`;
+      a.click();
+    }
+
+    // Event Wiring
+    const addBlankRow = () => {
+      orders.push({
+        date: todayISO(),
+        symbol: '',
+        side: 'B',
+        qty: 0,
+        wap: 0,
+        brokerage: parseFloat($('rateDefaultBrok').value) || 0,
+        closingRate: '',
+        remark: ''
+      });
+      saveDraft();
+      render();
+    };
+    $('btnAddRow').onclick = addBlankRow;
+    $('btnAddRowInline').onclick = addBlankRow;
+    $('btnAddRowFoot').onclick = addBlankRow;
+    $('btnToggleRates').onclick = () => $('ratesPanel').classList.toggle('open');
+    $('btnExportCsv').onclick = exportCsv;
+    $('btnClear').onclick = () => {
+      if (confirm('Clear all orders from the worksheet?')) {
+        orders = [];
+        saveDraft();
+        render();
+      }
+    };
+    $('btnSaveSnapshot').onclick = () => {
+      const label = prompt('Enter a label for this saved snapshot:', `Trading Sheet (${todayISO()})`);
+      if (label === null) return;
+      const hist = getHistory();
+      hist.unshift({
+        label: label.trim() || `Snapshot ${todayISO()}`,
+        savedAt: new Date().toLocaleString('en-IN'),
+        orders: JSON.parse(JSON.stringify(orders)),
+        rates: getRates()
+      });
+      localStorage.setItem(STORAGE_KEY_HIST, JSON.stringify(hist));
+      saveDraft();
+      updateHistCount();
+      showToast('Snapshot saved to browser history.');
+    };
+    $('btnHistory').onclick = () => { renderHistory(); $('historyModal').classList.add('open'); };
+    $('btnCloseHistory').onclick = () => $('historyModal').classList.remove('open');
+    $('btnCloseHistoryFoot').onclick = () => $('historyModal').classList.remove('open');
+
+    // Rate inputs live recalc
+    ['rateStt','rateExch','rateSebi','rateStamp','rateGst','rateDefaultBrok'].forEach(id => {
+      $(id).addEventListener('change', () => { saveDraft(); render(); });
+    });
+
+    // Bulk modal events
+    $('btnBulkUpload').onclick = () => $('bulkModal').classList.add('open');
+    $('btnCloseBulk').onclick = () => $('bulkModal').classList.remove('open');
+    $('btnCancelBulk').onclick = () => $('bulkModal').classList.remove('open');
+
+    const dz = $('dropzone');
+    dz.onclick = () => $('csvFileInput').click();
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('dragover'); };
+    dz.ondragleave = () => dz.classList.remove('dragover');
+    dz.ondrop = e => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => { $('csvPaste').value = ev.target.result; handleCsvInput(ev.target.result); };
+        reader.readAsText(file);
+      }
+    };
+    $('csvFileInput').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { $('csvPaste').value = ev.target.result; handleCsvInput(ev.target.result); };
+      reader.readAsText(file);
+    };
+    $('csvPaste').addEventListener('input', e => handleCsvInput(e.target.value));
+    ['mapSymbol','mapDate','mapSide','mapQty','mapPrice','mapStatus','mapRemark','chkOnlyCompleted','bulkBrok'].forEach(id => {
+      $(id).addEventListener('change', updateBulkPreview);
+    });
+    $('btnImportBulk').onclick = () => {
+      const mode = document.querySelector('input[name="importMode"]:checked').value;
+      if (mode === 'replace') orders = readyToImport.slice();
+      else orders = orders.concat(readyToImport);
+      saveDraft();
+      render();
+      $('bulkModal').classList.remove('open');
+      showToast(`Imported ${readyToImport.length} completed order(s).`);
+    };
+    $('btnDownloadSample').onclick = () => {
+      const sample = `Name,Order Date,Product Type,Transaction Type,Total Quantity,Filled Quantity,Unfilled Quantity,Order Price,Average Price,Trigger Price,Status,Order Number\nNIFTY 25400 PUT 29 DEC NSE,23-12-2026,NRML,BUY,65/65 Shares,65,0,83.2,83.05, ,COMPLETED,261223000653655\nNIFTY 25400 CALL 29 DEC NSE,23-12-2026,NRML,SELL,325/325 Shares,325,0,199.00,199.00,199.00,COMPLETED,261223000650822\nNIFTY 25400 CALL 29 DEC NSE,23-12-2026,NRML,BUY,325/325 Shares,325,0,197.00,197.00, ,REJECTED,261223000649911`;
+      const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sample_broker_orders.csv';
+      a.click();
+    };
+
+    // Init
+    loadDraft();
+    render();
+  </script>
+</body>
+</html>
